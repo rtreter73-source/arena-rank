@@ -1,0 +1,128 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function admin() {
+      return signedIn() && (
+        request.auth.token.admin == true ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    function validUser(data) {
+      return data.keys().hasOnly(['name', 'email', 'role', 'createdAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 40
+        && data.email is string && data.email.size() <= 120
+        && (data.role == 'user' || data.role == 'admin')
+        && (!('createdAt' in data) || data.createdAt is timestamp);
+    }
+
+    function validGame(data) {
+      return data.keys().hasOnly([
+          'title', 'description', 'categoryId', 'genre', 'rating',
+          'imageUrl', 'linkUrl', 'published', 'order', 'popularity',
+          'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 60
+        && (!('description' in data) || (data.description is string && data.description.size() <= 500))
+        && (!('categoryId' in data) || (data.categoryId is string && data.categoryId.size() <= 100))
+        && (!('genre' in data) || (data.genre is string && data.genre.size() <= 40))
+        && (!('rating' in data) || data.rating == null
+            || (data.rating is number && data.rating >= 0 && data.rating <= 10))
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 500
+            && (data.imageUrl == '' || data.imageUrl.matches('https?://.*'))))
+        && (!('linkUrl' in data) || (data.linkUrl is string && data.linkUrl.size() <= 500
+            && (data.linkUrl == '' || data.linkUrl.matches('https?://.*'))))
+        && (!('published' in data) || data.published is bool)
+        && (!('order' in data) || (data.order is int && data.order >= 0 && data.order <= 100000))
+        && (!('popularity' in data) || (data.popularity is int && data.popularity >= 0 && data.popularity <= 100000000))
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function validCategory(data) {
+      return data.keys().hasOnly(['name', 'description', 'order', 'active', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 40
+        && (!('description' in data) || (data.description is string && data.description.size() <= 200))
+        && (!('order' in data) || (data.order is int && data.order >= 0 && data.order <= 100000))
+        && (!('active' in data) || data.active is bool)
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function validScoreShape(data) {
+      return data.keys().hasOnly([
+          'uid', 'playerName', 'gameId', 'gameTitle', 'score', 'note',
+          'position', 'positionManual', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() <= 100
+        && data.playerName is string && data.playerName.size() >= 2 && data.playerName.size() <= 40
+        && (!('gameId' in data) || (data.gameId is string && data.gameId.size() <= 100))
+        && data.gameTitle is string && data.gameTitle.size() >= 2 && data.gameTitle.size() <= 60
+        && data.score is int && data.score >= 0 && data.score <= 100000000
+        && (!('note' in data) || data.note == null || (data.note is string && data.note.size() <= 100))
+        && (!('position' in data) || data.position == null
+            || (data.position is int && data.position >= 1 && data.position <= 100000))
+        && (!('positionManual' in data) || data.positionManual is bool)
+        && (!('createdAt' in data) || data.createdAt is timestamp)
+        && (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function gameAvailable(gameId) {
+      return exists(/databases/$(database)/documents/games/$(gameId))
+        && get(/databases/$(database)/documents/games/$(gameId)).data.published == true;
+    }
+
+    function gameTitleMatches(gameId, title) {
+      return gameAvailable(gameId)
+        && get(/databases/$(database)/documents/games/$(gameId)).data.title == title;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || admin());
+      allow create: if signedIn() && request.auth.uid == uid
+        && validUser(request.resource.data) && request.resource.data.role == 'user';
+      allow update: if (admin() && validUser(request.resource.data))
+        || (signedIn() && request.auth.uid == uid
+            && validUser(request.resource.data)
+            && request.resource.data.role == resource.data.role);
+      allow delete: if admin();
+    }
+
+    match /games/{id} {
+      allow read: if admin() || resource.data.published == true;
+      allow create, update: if admin() && validGame(request.resource.data);
+      allow delete: if admin();
+    }
+
+    match /categories/{id} {
+      allow read: if true;
+      allow create, update: if admin() && validCategory(request.resource.data);
+      allow delete: if admin();
+    }
+
+    match /scores/{id} {
+      allow read: if true;
+
+      allow create: if validScoreShape(request.resource.data) && (
+        admin() ||
+        (signedIn()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.gameId is string
+          && request.resource.data.gameId.size() > 0
+          && gameTitleMatches(request.resource.data.gameId, request.resource.data.gameTitle)
+          && request.resource.data.get('positionManual', false) == false
+          && !('position' in request.resource.data)
+        )
+      );
+
+      allow update: if admin() && validScoreShape(request.resource.data);
+      allow delete: if admin();
+    }
+  }
+}

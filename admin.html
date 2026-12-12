@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ARENA RANK — панель управления</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="logo" href="index.html"><b>AR</b><span>ARENA RANK / ADMIN</span></a>
+    <nav><a href="index.html">На сайт ↗</a></nav>
+    <div class="actions">
+      <span class="user-name" id="admin-user"></span>
+      <button class="btn ghost" id="admin-logout" type="button">Выйти</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap admin-shell">
+  <div class="page-head">
+    <small class="eyebrow">УПРАВЛЕНИЕ САЙТОМ</small>
+    <h1>Панель управления</h1>
+    <p>Изменения сохраняются в базе данных и сразу появляются на сайте.</p>
+  </div>
+
+  <div class="notice loading" id="access-status">Проверка прав доступа…</div>
+
+  <div id="admin-content" class="hidden">
+    <div class="admin-layout">
+      <aside class="admin-sidebar" id="admin-nav">
+        <button class="admin-tab active" type="button" data-panel="overview">Обзор</button>
+        <button class="admin-tab" type="button" data-panel="games">Игры</button>
+        <button class="admin-tab" type="button" data-panel="categories">Категории</button>
+        <button class="admin-tab" type="button" data-panel="leaderboard">Лидерборд</button>
+      </aside>
+
+      <div class="admin-main">
+        <!-- ОБЗОР -->
+        <section class="admin-panel active" id="panel-overview">
+          <div class="admin-stats">
+            <div><b id="total">0</b><small>Результатов</small></div>
+            <div><b id="players-count">0</b><small>Игроков</small></div>
+            <div><b id="games-count">0</b><small>Игр</small></div>
+            <div><b id="categories-count">0</b><small>Категорий</small></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2>Быстрые действия</h2>
+              <button class="btn ghost btn-sm" id="refresh-all" type="button">Обновить данные</button>
+            </div>
+            <div class="quick-actions">
+              <button class="btn" type="button" data-go-panel="games">Добавить игру</button>
+              <button class="btn ghost" type="button" data-go-panel="categories">Категории</button>
+              <button class="btn ghost" type="button" data-go-panel="leaderboard">Лидерборд</button>
+              <button class="btn ghost" type="button" id="run-migration">Проверить структуру данных</button>
+            </div>
+            <p class="message" id="admin-message"></p>
+          </div>
+        </section>
+
+        <!-- ИГРЫ -->
+        <section class="admin-panel" id="panel-games">
+          <div class="card-head panel-title">
+            <div><h2>Игры</h2><p>Добавляй, редактируй и скрывай игры каталога.</p></div>
+            <button class="btn" id="game-add" type="button">Добавить игру</button>
+          </div>
+          <div class="filters admin-filters">
+            <input id="game-search" type="search" placeholder="Поиск по названию" aria-label="Поиск игр">
+            <select id="game-category-filter" aria-label="Фильтр по категории"><option value="all">Все категории</option></select>
+            <select id="game-status-filter" aria-label="Фильтр по статусу">
+              <option value="all">Любой статус</option>
+              <option value="published">Опубликованы</option>
+              <option value="hidden">Скрыты</option>
+            </select>
+            <select id="game-sort" aria-label="Сортировка игр">
+              <option value="order">По порядку</option>
+              <option value="popular">По популярности</option>
+              <option value="title">По названию</option>
+              <option value="date">Сначала новые</option>
+            </select>
+          </div>
+          <div class="tablebox">
+            <div class="scroll">
+              <table>
+                <thead><tr><th>Игра</th><th>Категория</th><th>Статус</th><th>Порядок</th><th>Популярность</th><th>Действия</th></tr></thead>
+                <tbody id="games-body"><tr><td colspan="6" class="empty">Загрузка…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- КАТЕГОРИИ -->
+        <section class="admin-panel" id="panel-categories">
+          <div class="card-head panel-title">
+            <div><h2>Категории</h2><p>Группируй игры для удобного каталога.</p></div>
+            <button class="btn" id="category-add" type="button">Добавить категорию</button>
+          </div>
+          <div class="filters admin-filters">
+            <input id="category-search" type="search" placeholder="Поиск категории" aria-label="Поиск категорий">
+          </div>
+          <div class="tablebox">
+            <div class="scroll">
+              <table>
+                <thead><tr><th>Название</th><th>Описание</th><th>Игр</th><th>Статус</th><th>Действия</th></tr></thead>
+                <tbody id="categories-body"><tr><td colspan="5" class="empty">Загрузка…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ЛИДЕРБОРД -->
+        <section class="admin-panel" id="panel-leaderboard">
+          <div class="card-head panel-title">
+            <div><h2>Лидерборд</h2><p>Управляй результатами, очками и позициями игроков.</p></div>
+            <div class="button-row">
+              <button class="btn ghost btn-sm" id="result-recalc" type="button">Пересчитать места</button>
+              <button class="btn ghost btn-sm" id="result-reset" type="button">Сбросить рейтинг</button>
+              <button class="btn" id="result-add" type="button">Добавить результат</button>
+            </div>
+          </div>
+          <div class="filters admin-filters">
+            <input id="result-search" type="search" placeholder="Поиск по игроку или игре" aria-label="Поиск результатов">
+            <select id="result-game-filter" aria-label="Фильтр по игре"><option value="all">Все игры</option></select>
+            <select id="result-sort" aria-label="Сортировка результатов">
+              <option value="desc">Очки: по убыванию</option>
+              <option value="asc">Очки: по возрастанию</option>
+              <option value="position">По позиции</option>
+              <option value="name">По имени</option>
+              <option value="date">Сначала новые</option>
+            </select>
+          </div>
+          <div class="tablebox">
+            <div class="scroll">
+              <table>
+                <thead><tr><th>Место</th><th>Игрок</th><th>Игра</th><th>Очки</th><th>Дата</th><th>Действия</th></tr></thead>
+                <tbody id="results-body"><tr><td colspan="6" class="empty">Загрузка…</td></tr></tbody>
+              </table>
+            </div>
+            <footer class="table-foot"><span id="results-count">0 записей</span><span>Изменения сохраняются в базе</span></footer>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Форма игры -->
+<div class="modal hidden" id="game-modal">
+  <div class="shade" data-close="game-modal"></div>
+  <div class="dialog dialog-wide" role="dialog" aria-modal="true">
+    <button class="x" type="button" data-close="game-modal" aria-label="Закрыть">×</button>
+    <h2 id="game-modal-title">Добавить игру</h2>
+    <form id="game-form">
+      <label>Название <span class="required">*</span><input id="game-title" required minlength="2" maxlength="60"></label>
+      <label>Описание<textarea id="game-description" maxlength="500" rows="3" placeholder="Короткое описание игры"></textarea></label>
+      <div class="form-row">
+        <label>Категория<select id="game-category"></select></label>
+        <label>Жанр <span class="hint">необязательно</span><input id="game-genre" maxlength="40"></label>
+      </div>
+      <div class="form-row">
+        <label>Рейтинг 0–10<input id="game-rating" type="number" min="0" max="10" step="0.1"></label>
+        <label>Порядок<input id="game-order" type="number" min="0" max="100000" step="1" value="0"></label>
+      </div>
+      <label>Популярность<input id="game-popularity" type="number" min="0" max="100000000" step="1" value="0"></label>
+      <label>Ссылка на игру<input id="game-link" type="url" maxlength="500" placeholder="https://…"></label>
+      <label>Обложка: ссылка на изображение<input id="game-image-url" type="url" maxlength="500" placeholder="https://…"></label>
+      <label>Или загрузите файл<input id="game-image-file" type="file" accept="image/*"></label>
+      <label class="checkbox"><input id="game-published" type="checkbox" checked> Опубликовать в каталоге</label>
+      <div class="dialog-actions">
+        <button class="btn ghost" type="button" data-close="game-modal">Отмена</button>
+        <button class="btn" type="submit" id="game-form-submit">Сохранить</button>
+      </div>
+    </form>
+    <p class="message" id="game-form-message"></p>
+  </div>
+</div>
+
+<!-- Форма категории -->
+<div class="modal hidden" id="category-modal">
+  <div class="shade" data-close="category-modal"></div>
+  <div class="dialog" role="dialog" aria-modal="true">
+    <button class="x" type="button" data-close="category-modal" aria-label="Закрыть">×</button>
+    <h2 id="category-modal-title">Добавить категорию</h2>
+    <form id="category-form">
+      <label>Название <span class="required">*</span><input id="category-name" required minlength="2" maxlength="40"></label>
+      <label>Описание<input id="category-description" maxlength="200"></label>
+      <label>Порядок<input id="category-order" type="number" min="0" max="100000" step="1" value="0"></label>
+      <label class="checkbox"><input id="category-active" type="checkbox" checked> Показывать в каталоге</label>
+      <div class="dialog-actions">
+        <button class="btn ghost" type="button" data-close="category-modal">Отмена</button>
+        <button class="btn" type="submit" id="category-form-submit">Сохранить</button>
+      </div>
+    </form>
+    <p class="message" id="category-form-message"></p>
+  </div>
+</div>
+
+<!-- Редактирование результата -->
+<div class="modal hidden" id="result-modal">
+  <div class="shade" data-close="result-modal"></div>
+  <div class="dialog" role="dialog" aria-modal="true">
+    <button class="x" type="button" data-close="result-modal" aria-label="Закрыть">×</button>
+    <h2>Редактировать результат</h2>
+    <form id="result-form">
+      <label>Игрок<input id="result-player" disabled></label>
+      <label>Игра<input id="result-game" disabled></label>
+      <div class="form-row">
+        <label>Очки <span class="required">*</span><input id="result-score" type="number" min="0" max="100000000" step="1" required></label>
+        <label>Позиция<input id="result-position" type="number" min="1" max="100000" step="1" placeholder="авто"></label>
+      </div>
+      <label>Комментарий<input id="result-note" maxlength="100"></label>
+      <div class="dialog-actions">
+        <button class="btn ghost" type="button" data-close="result-modal">Отмена</button>
+        <button class="btn" type="submit" id="result-form-submit">Сохранить</button>
+      </div>
+    </form>
+    <p class="message" id="result-form-message"></p>
+  </div>
+</div>
+
+<!-- Добавление результата вручную -->
+<div class="modal hidden" id="manual-result-modal">
+  <div class="shade" data-close="manual-result-modal"></div>
+  <div class="dialog" role="dialog" aria-modal="true">
+    <button class="x" type="button" data-close="manual-result-modal" aria-label="Закрыть">×</button>
+    <h2>Добавить результат</h2>
+    <form id="manual-result-form">
+      <label>Игрок <span class="required">*</span><input id="new-result-player" required minlength="2" maxlength="40"></label>
+      <label>Игра <span class="required">*</span><select id="new-result-game" required></select></label>
+      <label>Очки <span class="required">*</span><input id="new-result-score" type="number" min="0" max="100000000" step="1" required></label>
+      <label>Комментарий<input id="new-result-note" maxlength="100"></label>
+      <div class="dialog-actions">
+        <button class="btn ghost" type="button" data-close="manual-result-modal">Отмена</button>
+        <button class="btn" type="submit" id="manual-result-form-submit">Добавить</button>
+      </div>
+    </form>
+    <p class="message" id="manual-result-message"></p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/11.6.0/firebase-storage-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/common.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
